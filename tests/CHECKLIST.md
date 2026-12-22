@@ -45,3 +45,8 @@ Last full check: 93 of 93 checks passed (`tests/run-smoke.ps1`, exit 0). It runs
 | 34 | Bug: presents still drop downwards during the 2.5 s boss intro (forward throw starts only in 'fight', game.js line 707) | Connection check | game.js | Done (boss-fight.html: 0 presents dropped during the intro) |
 | 35 | Bug: duplicate music at "Sleigh grounded!" (stopMusic left up to 6 s of booked notes playing) | helper | audio.js | Done (audio.html: 0 music notes after stopMusic; 3 startMusic calls book 1 copy; game-over jingle still plays) |
 | 30 | Test runner: one stuck Edge window hung the whole run | coordinator | tests/run-smoke.ps1, tests/smoke.html | Done (45 s limit per Edge step; full run 17 s; fixed check count) |
+| 37 | Phone held upright: show "Turn your phone sideways to play" instead of a thin strip | coordinator | index.html, style.css | Done (shot-phone-portrait.png, touch-screen emulation in build/check-phone.ps1) |
+| 38 | Phone held sideways: title and game-over boxes fit, "Fly again" not cut off | coordinator | style.css | Done (shot-phone-landscape.png, shot-phone-landscape-over.png) |
+| 39 | Phone sideways: whole game fits the visible screen (100dvh, so browser bars do not hide the top or bottom) | coordinator | style.css | Done in code. Needs a check on a real phone |
+| 40 | Touch screens show only tap and drag tips (no Space or M) | coordinator | index.html, style.css | Done (shot-phone-landscape.png) |
+| 41 | Birds easier to see: 1.4x bigger, bright red with a white outline (hit box unchanged) | helper | scene.js | Done (shot-birds.png) |

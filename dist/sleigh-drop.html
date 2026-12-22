@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Jx/QEAr6G/MqpWix93v3AQvpDawa0sNgltRRfnm7rRg=' 'sha256-h+WZvzlgRlGBZ/EY9u58GLyYZqB9X+f8E1Vifk0otqc=' 'sha256-kUUeUupi0YAq2tqdtjUlQ39BO6nyFd/FuKzGrlrZ3bg=' 'sha256-UfpDpcjW0a7qevKCDh4TeaKtKbosQypyiE/DAgaXw9c=' 'sha256-898MOmb9krtOBWhLOkyt86CyTvZlvOMf3PfXVy4pRIk='; style-src 'sha256-gIt7521wtX/R1haYv3lBrGpJdlUjiUHTfJnPVrs8cTg='; font-src data:; img-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Jx/QEAr6G/MqpWix93v3AQvpDawa0sNgltRRfnm7rRg=' 'sha256-h+WZvzlgRlGBZ/EY9u58GLyYZqB9X+f8E1Vifk0otqc=' 'sha256-dehxXKb+Ljq9EOZblgXUjcC+QuwxgDk9ZQltlCVwOSk=' 'sha256-UfpDpcjW0a7qevKCDh4TeaKtKbosQypyiE/DAgaXw9c=' 'sha256-898MOmb9krtOBWhLOkyt86CyTvZlvOMf3PfXVy4pRIk='; style-src 'sha256-H84Uac/OqbTOR5dSCspdO6ERX1hspsGKy3GTbFtlr7U='; font-src data:; img-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Sleigh Drop</title>
 <!-- Sleigh Drop: one self-contained file. Built by build/build-single.ps1 from the source files; edit those, not this file. -->
@@ -25,7 +25,9 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: #fff;
 body { display: grid; place-items: center;
   background: radial-gradient(ellipse at 50% 20%, #142a5c 0%, #070b22 55%, #02030a 100%); }
 
-#stage { position: relative; width: min(100vw, calc(100vh * 16 / 9));
+/* 100dvh is the height you can see on a phone, without the browser bars. 100vh is the fallback. */
+body { height: 100vh; height: 100dvh; }
+#stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); width: min(100vw, calc(100dvh * 16 / 9));
   aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden;
   box-shadow: 0 0 0 1px var(--edge), 0 30px 80px rgba(0,0,0,.7), 0 0 120px rgba(90,140,255,.18); }
 canvas#game { display: block; width: 100%; height: 100%; }
@@ -156,6 +158,55 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
   font-size: 16px; background: var(--panel); border: 1px solid var(--edge); box-shadow: none; }
 #wait { color: #ffb3c0; font-size: 14px; margin-top: 12px; }
 
+/* Tips: keyboard tips by default, tap and drag tips on a touch screen. */
+.for-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .for-keys { display: none; }
+  .for-touch { display: inline; }
+  /* A phone shows the game edge to edge, so no rounded corners or shadow. */
+  #stage { border-radius: 0; box-shadow: none; }
+}
+
+/* "Turn your phone sideways" message: touch screens held upright only. */
+#rotate { display: none; }
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+  #rotate { display: flex; position: fixed; inset: 0; z-index: 10; flex-direction: column;
+    align-items: center; justify-content: center; gap: 18px; padding: 24px; text-align: center;
+    background: radial-gradient(ellipse at 50% 30%, #142a5c 0%, #070b22 60%, #02030a 100%); }
+}
+.rotate-phone { font-size: 64px; animation: turn 2s ease-in-out infinite; }
+.rotate-text { font-family: 'Mountains of Christmas', cursive; font-weight: 700; color: var(--gold);
+  font-size: clamp(26px, 8vw, 40px); line-height: 1.2; max-width: 300px;
+  text-shadow: 0 0 18px rgba(255,200,80,.5); }
+@keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+
+/* Narrow screens: let the title rules wrap inside the card instead of running off the edge. */
+@media (max-width: 600px) {
+  .card { max-width: 96%; padding: 12px 14px; }
+  .rules { gap: 6px; margin: 8px auto 12px; }
+  .rules li { padding: 4px 10px; }
+  .keys { gap: 10px; margin-bottom: 12px; }
+  .stat { min-width: 0; }
+}
+
+/* Short screens (a phone held sideways): smaller boxes, so the buttons stay on screen. */
+@media (max-height: 500px) {
+  .card { padding: 8px 22px 12px; border-radius: 18px; }
+  h1 { font-size: clamp(32px, 13vh, 92px); }
+  h2 { font-size: clamp(22px, 8vh, 60px); margin-bottom: 0; }
+  .rules { margin: 4px auto 8px; gap: 6px; font-size: clamp(11px, 3.4vh, 16px); }
+  .rules li { padding: 3px 10px; }
+  .keys { margin-bottom: 8px; font-size: clamp(11px, 3.2vh, 15px); }
+  .boss-loss { margin: 0 auto 2px; }
+  .boss-loss-line, .boss-loss-tip { font-size: clamp(11px, 3.4vh, 17px); }
+  .boss-loss-bar { height: 8px; margin: 4px auto; }
+  .results { margin: 6px 0 4px; gap: 10px; }
+  .stat { padding: 3px 14px; min-width: 130px; }
+  .stat .big { font-size: clamp(22px, 8vh, 54px); margin: 0; }
+  .best-line { margin: 2px 0 8px; font-size: clamp(11px, 3.4vh, 17px); }
+  button { padding: 7px 28px; font-size: clamp(14px, 4.4vh, 22px); }
+}
+
 @keyframes float { 50% { transform: translateY(-8px); } }
 @keyframes blink { 50% { opacity: .35; } }
 </style>
@@ -191,9 +242,11 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
         <li><span class="ri">🐦</span>Dodge the birds</li>
       </ul>
       <div class="keys">
-        <span><kbd>Space</kbd> / tap: drop</span>
-        <span><kbd>↑</kbd><kbd>↓</kbd> / drag: fly</span>
-        <span><kbd>M</kbd>: mute</span>
+        <span class="for-keys"><kbd>Space</kbd> / tap: drop</span>
+        <span class="for-keys"><kbd>↑</kbd><kbd>↓</kbd> / drag: fly</span>
+        <span class="for-keys"><kbd>M</kbd>: mute</span>
+        <span class="for-touch"><kbd>Tap</kbd>: drop</span>
+        <span class="for-touch"><kbd>Drag</kbd> up or down: fly</span>
       </div>
       <button id="startBtn" type="button">Start delivering</button>
       <div id="wait"></div>
@@ -224,6 +277,12 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
       <button id="againBtn" type="button">Fly again</button>
     </div>
   </div>
+</div>
+
+<!-- Shown only on a touch screen held upright (see style.css). -->
+<div id="rotate" aria-live="polite">
+  <div class="rotate-phone">📱</div>
+  <div class="rotate-text">Turn your phone sideways to play</div>
 </div>
 <script>
 // ---- particles.js ----
@@ -588,7 +647,7 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
 //   houseTopY(house) -> y                     highest point of the house (chimney top or roof peak)
 //   drawSleigh(ctx, x, y, t, tilt)            (x, y) = sleigh centre; reindeer extend to about x + 125 (nose), sack to about x - 45
 //   drawPresent(ctx, x, y, size, color, rot)  (x, y) = box centre; color = '#rrggbb'
-//   drawBird(ctx, x, y, t)                    about 36 x 30 px, faces left
+//   drawBird(ctx, x, y, t)                    about 50 x 42 px (drawn at 1.4x), faces left
 //   drawPowerup(ctx, x, y, kind, t)           glowing orb about 48 px across (radius 24), centred on (x, y).
 //       kind: 'aim' (mint), 'multi' (gold), 'shield' (blue), 'heart' (red),
 //       'double' (purple, x2 points), 'homing' (orange, present finds a chimney). No label text.
@@ -1897,13 +1956,20 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
   }
 
   // ---------- birds ----------
+  // Bright red with a white outline and a 1.4x size, so birds are easy to see on the dark sky.
+  // (They were dark blue-grey and hard to spot.) The hit box in game.js is unchanged.
+  const BIRD_SCALE = 1.4;
   function drawBird(ctx, x, y, t) {
     const flap = Math.sin(t * 12 + x * 0.05);
     ctx.save();
     ctx.translate(x, y);
-    glow(ctx, 0, 0, 26, 'rgba(255,80,80,0.6)', 0.18);
+    glow(ctx, 0, 0, 40, 'rgba(255,90,90,0.7)', 0.35);
+    ctx.scale(BIRD_SCALE, BIRD_SCALE);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = 'round';
     // far wing
-    ctx.fillStyle = '#1b2236';
+    ctx.fillStyle = '#b3122a';
     ctx.beginPath();
     ctx.moveTo(-2, -2);
     ctx.quadraticCurveTo(4, -2 - flap * 14, 12, -4 - flap * 12);
@@ -1912,43 +1978,44 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
     ctx.fill();
     // body
     const g = ctx.createLinearGradient(0, -7, 0, 7);
-    g.addColorStop(0, '#3a4560');
-    g.addColorStop(1, '#141a2a');
+    g.addColorStop(0, '#ff5a6a');
+    g.addColorStop(1, '#d01a34');
     ctx.fillStyle = g;
+    // body, tail and head as one outlined shape
     ctx.beginPath();
     ctx.ellipse(0, 0, 13, 6.5, 0, 0, TAU);
-    ctx.fill();
-    // tail
-    ctx.beginPath();
     ctx.moveTo(11, -1);
     ctx.lineTo(19, -5);
     ctx.lineTo(19, 4);
     ctx.closePath();
-    ctx.fill();
-    // head and beak (faces left, toward the sleigh)
-    ctx.beginPath();
+    ctx.moveTo(-6.5, -3);
     ctx.arc(-12, -3, 5.5, 0, TAU);
+    ctx.stroke();
     ctx.fill();
-    ctx.fillStyle = '#ffb030';
+    ctx.fillStyle = '#ffd030';
     ctx.beginPath();
     ctx.moveTo(-17, -4);
     ctx.lineTo(-23, -2);
     ctx.lineTo(-17, -1);
     ctx.closePath();
     ctx.fill();
-    // angry red eye
-    glow(ctx, -13, -4, 6, '#ff3030', 0.8);
-    ctx.fillStyle = '#ff4040';
+    // angry eye: white with a dark pupil, so it shows on the red head
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(-13, -4, 1.5, 0, TAU);
+    ctx.arc(-13, -4, 2.2, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#1a0a10';
+    ctx.beginPath();
+    ctx.arc(-13.5, -4, 1.1, 0, TAU);
     ctx.fill();
     // near wing
-    ctx.fillStyle = '#2c3550';
+    ctx.fillStyle = '#ff8a95';
     ctx.beginPath();
     ctx.moveTo(-4, -1);
     ctx.quadraticCurveTo(0, -4 - flap * 16, 8, -6 - flap * 15);
     ctx.quadraticCurveTo(6, 0, 2, 2);
     ctx.closePath();
+    ctx.stroke();
     ctx.fill();
     ctx.restore();
   }

@@ -45,9 +45,11 @@
         <li><span class="ri">🐦</span>Dodge the birds</li>
       </ul>
       <div class="keys">
-        <span><kbd>Space</kbd> / tap: drop</span>
-        <span><kbd>↑</kbd><kbd>↓</kbd> / drag: fly</span>
-        <span><kbd>M</kbd>: mute</span>
+        <span class="for-keys"><kbd>Space</kbd> / tap: drop</span>
+        <span class="for-keys"><kbd>↑</kbd><kbd>↓</kbd> / drag: fly</span>
+        <span class="for-keys"><kbd>M</kbd>: mute</span>
+        <span class="for-touch"><kbd>Tap</kbd>: drop</span>
+        <span class="for-touch"><kbd>Drag</kbd> up or down: fly</span>
       </div>
       <button id="startBtn" type="button">Start delivering</button>
       <div id="wait"></div>
@@ -78,6 +80,12 @@
       <button id="againBtn" type="button">Fly again</button>
     </div>
   </div>
+</div>
+
+<!-- Shown only on a touch screen held upright (see style.css). -->
+<div id="rotate" aria-live="polite">
+  <div class="rotate-phone">📱</div>
+  <div class="rotate-text">Turn your phone sideways to play</div>
 </div>
 
 <script src="particles.js"></script>
