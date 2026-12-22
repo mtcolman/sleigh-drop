@@ -17,7 +17,7 @@
 //   houseTopY(house) -> y                     highest point of the house (chimney top or roof peak)
 //   drawSleigh(ctx, x, y, t, tilt)            (x, y) = sleigh centre; reindeer extend to about x + 125 (nose), sack to about x - 45
 //   drawPresent(ctx, x, y, size, color, rot)  (x, y) = box centre; color = '#rrggbb'
-//   drawBird(ctx, x, y, t)                    about 36 x 30 px, faces left
+//   drawBird(ctx, x, y, t)                    about 50 x 42 px (drawn at 1.4x), faces left
 //   drawPowerup(ctx, x, y, kind, t)           glowing orb about 48 px across (radius 24), centred on (x, y).
 //       kind: 'aim' (mint), 'multi' (gold), 'shield' (blue), 'heart' (red),
 //       'double' (purple, x2 points), 'homing' (orange, present finds a chimney). No label text.
@@ -1326,13 +1326,20 @@
   }
 
   // ---------- birds ----------
+  // Bright red with a white outline and a 1.4x size, so birds are easy to see on the dark sky.
+  // (They were dark blue-grey and hard to spot.) The hit box in game.js is unchanged.
+  const BIRD_SCALE = 1.4;
   function drawBird(ctx, x, y, t) {
     const flap = Math.sin(t * 12 + x * 0.05);
     ctx.save();
     ctx.translate(x, y);
-    glow(ctx, 0, 0, 26, 'rgba(255,80,80,0.6)', 0.18);
+    glow(ctx, 0, 0, 40, 'rgba(255,90,90,0.7)', 0.35);
+    ctx.scale(BIRD_SCALE, BIRD_SCALE);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = 'round';
     // far wing
-    ctx.fillStyle = '#1b2236';
+    ctx.fillStyle = '#b3122a';
     ctx.beginPath();
     ctx.moveTo(-2, -2);
     ctx.quadraticCurveTo(4, -2 - flap * 14, 12, -4 - flap * 12);
@@ -1341,43 +1348,44 @@
     ctx.fill();
     // body
     const g = ctx.createLinearGradient(0, -7, 0, 7);
-    g.addColorStop(0, '#3a4560');
-    g.addColorStop(1, '#141a2a');
+    g.addColorStop(0, '#ff5a6a');
+    g.addColorStop(1, '#d01a34');
     ctx.fillStyle = g;
+    // body, tail and head as one outlined shape
     ctx.beginPath();
     ctx.ellipse(0, 0, 13, 6.5, 0, 0, TAU);
-    ctx.fill();
-    // tail
-    ctx.beginPath();
     ctx.moveTo(11, -1);
     ctx.lineTo(19, -5);
     ctx.lineTo(19, 4);
     ctx.closePath();
-    ctx.fill();
-    // head and beak (faces left, toward the sleigh)
-    ctx.beginPath();
+    ctx.moveTo(-6.5, -3);
     ctx.arc(-12, -3, 5.5, 0, TAU);
+    ctx.stroke();
     ctx.fill();
-    ctx.fillStyle = '#ffb030';
+    ctx.fillStyle = '#ffd030';
     ctx.beginPath();
     ctx.moveTo(-17, -4);
     ctx.lineTo(-23, -2);
     ctx.lineTo(-17, -1);
     ctx.closePath();
     ctx.fill();
-    // angry red eye
-    glow(ctx, -13, -4, 6, '#ff3030', 0.8);
-    ctx.fillStyle = '#ff4040';
+    // angry eye: white with a dark pupil, so it shows on the red head
+    ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(-13, -4, 1.5, 0, TAU);
+    ctx.arc(-13, -4, 2.2, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#1a0a10';
+    ctx.beginPath();
+    ctx.arc(-13.5, -4, 1.1, 0, TAU);
     ctx.fill();
     // near wing
-    ctx.fillStyle = '#2c3550';
+    ctx.fillStyle = '#ff8a95';
     ctx.beginPath();
     ctx.moveTo(-4, -1);
     ctx.quadraticCurveTo(0, -4 - flap * 16, 8, -6 - flap * 15);
     ctx.quadraticCurveTo(6, 0, 2, 2);
     ctx.closePath();
+    ctx.stroke();
     ctx.fill();
     ctx.restore();
   }

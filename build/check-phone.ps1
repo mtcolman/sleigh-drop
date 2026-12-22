@@ -16,6 +16,8 @@ foreach ($s in $sizes) {
     $shot = Join-Path $root ("tests\shot-" + $s.name + ".png")
     $args = @("--headless=new", "--disable-gpu", "--user-data-dir=$prof", "--virtual-time-budget=4000",
               "--window-size=$($s.w),$($s.h)", "--force-device-scale-factor=2", "--touch-events=enabled",
+              # Report a touch screen with no mouse, so the phone-only CSS (hover: none, pointer: coarse) applies.
+              "--blink-settings=primaryPointerType=2,primaryHoverType=1,availablePointerTypes=2,availableHoverTypes=1",
               "--user-agent=$ua", "--screenshot=$shot", ($page + $s.hash))
     $p = Start-Process -FilePath $edge -ArgumentList ($args | ForEach-Object { '"' + $_ + '"' }) -WindowStyle Hidden -PassThru
     if (-not $p.WaitForExit(45000)) { & taskkill.exe /PID $p.Id /T /F 2>$null | Out-Null; "TIMEOUT $($s.name)" }
