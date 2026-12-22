@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Snow scenes</title>
+<style>body { margin: 0; background: #0b1230; overflow: hidden; }</style></head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<script src="../scene.js"></script>
+<script>
+  // Draws all 5 snow scenes side by side at 1.6x, on the real sky and ground.
+  const ctx = document.getElementById('c').getContext('2d');
+  const sc = window.XmasScene;
+  const kinds = ['penguins', 'elves', 'bears', 'snowman', 'rabbit'];
+  ctx.font = '800 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  if (!sc || typeof sc.drawGroundScene !== 'function') {
+    ctx.fillText('XmasScene.drawGroundScene is missing', 480, 270);
+  } else {
+    sc.drawSky(ctx, 960, 540, 1.5);
+    sc.drawGround(ctx, 960, 540, 300, 0);
+    kinds.forEach((k, i) => {
+      const x = 96 + i * 192;
+      ctx.save(); ctx.translate(x, 330); ctx.scale(1.6, 1.6);
+      sc.drawGroundScene(ctx, k, 0, 0, 1.5);
+      ctx.restore();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(k, x, 480);
+    });
+  }
+</script>
+</body>
+</html>

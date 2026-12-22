@@ -1,0 +1,153 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Sleigh Drop smoke test</title></head>
+<body>
+<pre id="out"></pre>
+<canvas id="game" width="960" height="540"></canvas>
+<script>
+  // Collect script errors before any game file loads.
+  window.__errors = [];
+  window.addEventListener('error', (e) => {
+    window.__errors.push((e.filename || '').split('/').pop() + ':' + e.lineno + ' ' + e.message);
+  });
+</script>
+<script src="../particles.js"></script>
+<script src="../audio.js"></script>
+<script src="../scene.js"></script>
+<script src="../game.js"></script>
+<script>
+(function () {
+  const lines = [];
+  const ok = (cond, msg) => lines.push((cond ? 'PASS ' : 'FAIL ') + msg);
+  const has = (obj, name) => !!obj && typeof obj[name] === 'function';
+  const fx = window.XmasFX, sc = window.XmasScene, game = window.SleighGame;
+
+  // particles.js and audio.js
+  ['Snow', 'Burst', 'drawStar'].forEach((n) => ok(fx && typeof fx[n] === 'function', 'XmasFX.' + n));
+  ['unlock', 'play', 'startMusic', 'stopMusic', 'toggleMute', 'isMuted']
+    .forEach((n) => ok(has(fx && fx.Audio, n), 'XmasFX.Audio.' + n));
+
+  // scene.js
+  ok(!!sc, 'XmasScene loaded');
+  ['drawSky', 'drawHills', 'drawGround', 'makeHouse', 'drawHouse', 'chimneyRect',
+   'drawSleigh', 'drawPresent', 'drawBird', 'drawCloud'].forEach((n) => ok(has(sc, n), 'XmasScene.' + n));
+
+  // game.js
+  ok(!!game, 'SleighGame loaded');
+  ['init', 'start'].forEach((n) => ok(has(game, n), 'SleighGame.' + n));
+
+  // Call every draw function once, to catch runtime errors.
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const tryRun = (label, fn) => { try { fn(); ok(true, 'runs: ' + label); } catch (e) { ok(false, 'runs: ' + label + ' -> ' + e.message); } };
+  if (fx && fx.Snow) tryRun('Snow + Burst', () => {
+    const s = new fx.Snow(960, 540, { count: 50 }); s.update(0.016); s.draw(ctx);
+    const b = new fx.Burst(); b.spawn(100, 100, {}); b.update(0.016); b.draw(ctx);
+  });
+  if (sc) {
+    tryRun('scene draw', () => {
+      sc.drawSky(ctx, 960, 540, 1.5); sc.drawHills(ctx, 960, 540, 300); sc.drawGround(ctx, 960, 540, 470, 300);
+      // One check line for all houses, so the PASS count is the same on every run
+      // (houses are random, and only houses with a chimney have a chimney box).
+      const badRects = [];
+      for (let i = 0; i < 8; i++) {
+        const h = sc.makeHouse(i * 130, 470);
+        if (i === 0) ok(['x', 'w', 'h', 'groundY', 'hasChimney'].every((k) => k in h), 'makeHouse fields');
+        h.delivered = i % 2 === 0;
+        sc.drawHouse(ctx, h, 1.5);
+        if (h.hasChimney) {
+          const r = sc.chimneyRect(h);
+          if (!(r && [r.x, r.y, r.w, r.h].every(Number.isFinite))) badRects.push(i);
+        }
+      }
+      ok(badRects.length === 0, 'chimneyRect gives numbers for every chimney house' +
+        (badRects.length ? ' (bad: houses ' + badRects.join(', ') + ')' : ''));
+      sc.drawSleigh(ctx, 300, 150, 1.5, 0.1); sc.drawPresent(ctx, 400, 300, 22, '#e33', 0.3);
+      sc.drawBird(ctx, 600, 120, 1.5); sc.drawCloud(ctx, 700, 80, 1);
+    });
+    ok(has(sc, 'drawPowerup'), 'XmasScene.drawPowerup');
+    if (has(sc, 'drawPowerup')) tryRun('drawPowerup x4', () => {
+      ['aim', 'multi', 'shield', 'heart', 'double', 'homing'].forEach((k, i) => sc.drawPowerup(ctx, 100 + i * 60, 400, k, 1.5));
+    });
+    // Snow scenes: at most one at a time, and every kind draws without errors.
+    if (typeof sc.GroundLife === 'function') {
+      tryRun('GroundLife 10 s', () => {
+        const life = new sc.GroundLife(470);
+        for (let i = 0; i < 600; i++) life.update(1 / 60, 200);
+        life.draw(ctx, 1);
+        ok(!life.items || life.items.length <= 1, 'GroundLife shows at most 1 scene');
+      });
+      // No backward slide: each scene must move left at least as fast as the ground scrolls.
+      // A walking scene (bears, rabbit) must move faster than the ground, because it walks forward.
+      // Spawns scenes until all 5 kinds have been measured, so no kind is missed by chance.
+      tryRun('GroundLife no backward slide', () => {
+        const KINDS = ['penguins', 'elves', 'bears', 'snowman', 'rabbit'];
+        const WALKERS = ['bears', 'rabbit'];
+        const life = new sc.GroundLife(470), SPEED = 200, DT = 0.1;
+        const seen = {};
+        for (let n = 0; n < 200 && KINDS.some((k) => !(k in seen)); n++) {
+          life.reset();
+          for (let i = 0; i < 2000 && life.items.length === 0; i++) life.update(1 / 60, SPEED);
+          const it = life.items[0];
+          if (!it || !it.s) continue;
+          const x0 = it.x;
+          life.update(DT, SPEED);
+          const moved = x0 - it.x, ground = SPEED * DT;
+          const kind = it.s.kind;
+          const good = WALKERS.includes(kind) ? moved > ground + 0.5 : Math.abs(moved - ground) < 0.01;
+          if (!(kind in seen) || !good) seen[kind] = good ? 'ok' : 'moved ' + moved.toFixed(1) + ' px, ground ' + ground + ' px';
+        }
+        for (const k of KINDS) {
+          const r = seen[k] || 'never spawned';
+          ok(r === 'ok', 'snow scene keeps pace with the ground: ' + k + (r === 'ok' ? '' : ' (' + r + ')'));
+        }
+      });
+    } else ok(false, 'XmasScene.GroundLife');
+    // Boss art: all 4 moods draw, and the hit box is a real rectangle.
+    ['drawBoss', 'bossHitBox', 'drawCoal', 'drawBossBar'].forEach((n) => ok(has(sc, n), 'XmasScene.' + n));
+    if (has(sc, 'drawBoss')) tryRun('drawBoss x5 moods', () => {
+      ['idle', 'throw', 'hurt', 'gloat', 'defeated'].forEach((m, i) => sc.drawBoss(ctx, 120 + i * 170, 200, 1.5, { mood: m, moodT: 0.3 }));
+      sc.drawCoal(ctx, 100, 100, 9, 0.5);
+      sc.drawBossBar(ctx, 330, 92, 300, 6, 10, 1.5);
+      const hb = sc.bossHitBox(500, 200);
+      ok(hb && [hb.x, hb.y, hb.w, hb.h].every(Number.isFinite) && hb.w > 0 && hb.h > 0, 'bossHitBox is a real rectangle');
+    });
+    if (typeof sc.drawGroundScene === 'function') tryRun('drawGroundScene x5', () => {
+      ['penguins', 'elves', 'bears', 'snowman', 'rabbit'].forEach((k, i) => sc.drawGroundScene(ctx, k, 100 + i * 170, 500, 1.5));
+    });
+  }
+  // Run the attract loop and a round for a few seconds of frames.
+  if (game && game.init) {
+    tryRun('SleighGame.init', () => { game.onHud = () => {}; game.onGameOver = () => {}; game.init(canvas); });
+    tryRun('SleighGame.start', () => game.start());
+    if (typeof game.givePower === 'function') {
+      // All 6 real kinds work during play; unsafe or unknown names are refused.
+      ['aim', 'multi', 'shield', 'heart', 'double', 'homing']
+        .forEach((k) => ok(game.givePower(k) === true, 'givePower accepts ' + k));
+      ['constructor', '__proto__', 'toString', 'nope', '', null, 42]
+        .forEach((k) => ok(game.givePower(k) === false, 'givePower refuses ' + JSON.stringify(k)));
+    } else ok(false, 'SleighGame.givePower');
+    // Snowstorm and golden chimney hooks: real values work, bad ones are refused.
+    if (typeof game.startStorm === 'function') {
+      ok(game.startStorm(-1) === true, 'startStorm accepts -1');
+      ok(game.startStorm(1) === true, 'startStorm accepts 1');
+      [0, 2, '1', null, NaN, 'left'].forEach((d) => ok(game.startStorm(d) === false, 'startStorm refuses ' + String(d)));
+    } else ok(false, 'SleighGame.startStorm');
+    ok(typeof game.makeGolden === 'function' && game.makeGolden() === true, 'SleighGame.makeGolden');
+    // Boss hook: starts once during play, and refuses a second boss while one is on.
+    if (typeof game.startBoss === 'function') {
+      ok(game.startBoss() === true, 'startBoss starts the boss');
+      ok(game.startBoss() === false, 'startBoss refuses a second boss');
+    } else ok(false, 'SleighGame.startBoss');
+  }
+
+  setTimeout(() => {
+    window.__errors.forEach((e) => lines.push('ERROR ' + e));
+    const fails = lines.filter((l) => !l.startsWith('PASS')).length;
+    lines.push('', fails ? 'RESULT: ' + fails + ' problem(s)' : 'RESULT: all checks passed');
+    document.getElementById('out').textContent = lines.join('\n');
+  }, 1500);
+})();
+</script>
+</body>
+</html>

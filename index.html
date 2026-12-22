@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  Security (OWASP Top 10 hardening for a static page). No inline script or style is allowed,
+  so all code is in .js files and all CSS is in style.css.
+  Only Google Fonts is allowed from outside this folder. Nothing can be sent to any server.
+-->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Sleigh Drop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&amp;family=Nunito:wght@600;800&amp;display=swap" crossorigin referrerpolicy="no-referrer">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="960" height="540"></canvas>
+
+  <div id="hud">
+    <div class="pill">Score <b id="score">0</b> <span id="combo"></span></div>
+    <div class="pill"><span id="lives">❤️❤️❤️❤️❤️</span></div>
+    <div class="pill">Best <b id="best">0</b></div>
+  </div>
+  <div id="powers"></div>
+  <div id="bossBanner" class="boss-banner" hidden>
+    <div class="boss-title" id="bossTitle">The Grumbler is stealing Christmas!</div>
+    <div class="boss-sub" id="bossSub">Hit him with presents!</div>
+  </div>
+  <div id="storm" class="storm" hidden>
+    <span class="storm-title">❄️ SNOWSTORM!</span>
+    <span class="storm-wind">Wind <span id="stormArrow">←</span></span>
+    <span class="bar"><i id="stormBar"></i></span>
+  </div>
+  <button id="mute" type="button" title="Mute (M)" aria-label="Mute">🔊</button>
+
+  <div id="title" class="screen">
+    <div class="card">
+      <h1>Sleigh Drop</h1>
+      <ul class="rules">
+        <li><span class="ri">🎁</span>Chimney <b>2 pts</b> · Roof <b>1 pt</b></li>
+        <li><span class="ri">🔮</span>Grab orbs for power-ups</li>
+        <li><span class="ri">🐦</span>Dodge the birds</li>
+      </ul>
+      <div class="keys">
+        <span><kbd>Space</kbd> / tap: drop</span>
+        <span><kbd>↑</kbd><kbd>↓</kbd> / drag: fly</span>
+        <span><kbd>M</kbd>: mute</span>
+      </div>
+      <button id="startBtn" type="button">Start delivering</button>
+      <div id="wait"></div>
+    </div>
+  </div>
+
+  <div id="over" class="screen hidden">
+    <div class="card">
+      <h2 id="overTitle">Sleigh grounded!</h2>
+      <div id="bossLoss" class="boss-loss" hidden>
+        <div class="boss-loss-line">The Grumbler had <b id="lossHp">0</b> of <b id="lossMax">0</b> health left</div>
+        <div class="boss-loss-bar"><i id="lossBar"></i></div>
+        <div class="boss-loss-tip">So close! Fly up and down to dodge his coal.</div>
+      </div>
+      <div class="results">
+        <div class="stat">
+          <div class="stat-label">Score</div>
+          <div class="big"><span id="finalScore">0</span> <span class="unit">points</span></div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Presents delivered</div>
+          <div class="big">🎁 <span id="finalDelivered">0</span></div>
+        </div>
+      </div>
+      <div id="newBest" class="newbest" hidden>★ New best score! ★</div>
+      <div id="bossLine" class="best-line" hidden>Grumblers beaten: <b id="finalBosses">0</b></div>
+      <div class="best-line">Best score: <b id="finalBest">0</b> points</div>
+      <button id="againBtn" type="button">Fly again</button>
+    </div>
+  </div>
+</div>
+
+<script src="particles.js"></script>
+<script src="audio.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

@@ -1,0 +1,102 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Music checks</title></head>
+<body>
+<pre id="out">RUNNING</pre>
+<script>
+  window.__errors = [];
+  window.addEventListener('error', (e) => {
+    window.__errors.push((e.filename || '').split('/').pop() + ':' + e.lineno + ' ' + e.message);
+  });
+  // A fake AudioContext, set up before audio.js loads. It records every sound that audio.js
+  // books (start and stop times), and lets the test move audio time forward by hand.
+  // Headless Edge blocks real audio, so this is the only way to check what would play.
+  (function () {
+    const all = [];
+    class FakeParam {
+      constructor(v) { this.value = v; }
+      setValueAtTime(v) { this.value = v; return this; }
+      linearRampToValueAtTime(v) { this.value = v; return this; }
+      exponentialRampToValueAtTime(v) { this.value = v; return this; }
+      cancelScheduledValues() { return this; }
+    }
+    class FakeNode {
+      constructor(ctx, kind) { this.ctx = ctx; this.kind = kind; this.gain = new FakeParam(1); this.frequency = new FakeParam(440); }
+      connect(n) { return n; }
+      disconnect() {}
+    }
+    class FakeSource extends FakeNode {
+      constructor(ctx, kind) { super(ctx, kind); this.startAt = null; this.stopAt = Infinity; all.push(this); }
+      start(t) { this.startAt = t == null ? this.ctx.currentTime : t; }
+      stop(t) { const s = t == null ? this.ctx.currentTime : t; if (s < this.stopAt) this.stopAt = s; }
+    }
+    class FakeContext {
+      constructor() { this.currentTime = 0; this.sampleRate = 8000; this.state = 'running'; this.destination = new FakeNode(this, 'dest'); }
+      resume() { return Promise.resolve(); }
+      createGain() { return new FakeNode(this, 'gain'); }
+      createBiquadFilter() { return new FakeNode(this, 'filter'); }
+      createOscillator() { return new FakeSource(this, 'osc'); }
+      createBufferSource() { return new FakeSource(this, 'buffer'); }
+      createBuffer(ch, len) { return { getChannelData: () => new Float32Array(len) }; }
+    }
+    window.AudioContext = FakeContext;
+    window.webkitAudioContext = FakeContext;
+    // Sounds that would be audible at audio time t (started, and not yet stopped).
+    window.__soundingAt = (t) => all.filter((n) => n.startAt !== null && n.startAt <= t && n.stopAt > t);
+    window.__allSounds = all;
+  })();
+</script>
+<script src="../audio.js"></script>
+<script>
+// Checks the "duplicate music at game over" bug: after stopMusic, no music note may still
+// sound, and calling startMusic many times must still give only one copy of the tune.
+(function () {
+  const lines = [];
+  const ok = (cond, msg) => lines.push((cond ? 'PASS ' : 'FAIL ') + msg);
+  const A = window.XmasFX && window.XmasFX.Audio;
+  const finish = () => {
+    window.__errors.forEach((e) => lines.push('ERROR ' + e));
+    const fails = lines.filter((l) => !l.startsWith('PASS')).length;
+    lines.push('', fails ? 'RESULT: ' + fails + ' problem(s)' : 'RESULT: all checks passed');
+    document.getElementById('out').textContent = lines.join('\n');
+  };
+  try {
+    ok(!!A, 'XmasFX.Audio loaded with the fake audio clock');
+    if (!A) return;
+    A.unlock();
+    const sounds = window.__allSounds;
+
+    // 1. Three startMusic calls book one copy only.
+    A.startMusic(); A.startMusic(); A.startMusic();
+    const booked = sounds.length;
+    A.stopMusic();
+    A.startMusic();
+    const secondBook = sounds.length - booked;
+    ok(booked > 0, 'startMusic books the tune (' + booked + ' sounds)');
+    ok(secondBook === booked, 'three startMusic calls book one copy, not three (' + booked + ' vs ' + secondBook + ' for one)');
+    A.stopMusic();
+
+    // 2. After stopMusic, no music note still sounds, but the game-over jingle does.
+    const ctxTime = (t) => { sounds.forEach((n) => { n.ctx.currentTime = t; }); };
+    sounds.length = 0;
+    ctxTime(10);
+    A.startMusic();
+    const musicCount = sounds.length;
+    ctxTime(12);           // 2 s into the tune
+    A.stopMusic();
+    A.play('gameover');    // what game.js does at game over
+    const jingle = sounds.slice(musicCount);
+    const music = sounds.slice(0, musicCount);
+    const stillMusic = music.filter((n) => n.startAt <= 12.3 && n.stopAt > 12.3).length +
+                       music.filter((n) => n.startAt > 12.3 && n.stopAt > n.startAt).length;
+    ok(stillMusic === 0, 'no music note plays after stopMusic (' + stillMusic + ' still booked)');
+    ok(jingle.length > 0 && jingle.every((n) => n.stopAt > n.startAt), 'the game-over jingle still plays (' + jingle.length + ' sounds)');
+  } catch (e) {
+    ok(false, 'test crashed: ' + e.message);
+  } finally {
+    finish();
+  }
+})();
+</script>
+</body>
+</html>

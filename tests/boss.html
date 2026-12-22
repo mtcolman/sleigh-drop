@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Boss moods</title>
+<style>body { margin: 0; background: #0b1230; overflow: hidden; }</style></head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<script src="../scene.js"></script>
+<script>
+  // The Grumbler in all 4 moods, plus coal and the health bar.
+  const ctx = document.getElementById('c').getContext('2d');
+  const sc = window.XmasScene;
+  const moods = ['idle', 'throw', 'hurt', 'gloat', 'defeated'];
+  ctx.font = '800 15px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  const missing = ['drawBoss', 'bossHitBox', 'drawCoal', 'drawBossBar'].filter((n) => !sc || typeof sc[n] !== 'function');
+  if (missing.length) {
+    ctx.fillText('Missing: ' + missing.join(', '), 480, 270);
+  } else {
+    sc.drawSky(ctx, 960, 540, 1.5);
+    moods.forEach((m, i) => {
+      const x = 105 + i * 188, y = 250;
+      // moodT part-way through each animation, so the pose is visible
+      sc.drawBoss(ctx, x, y, 1.5, { mood: m, moodT: m === 'defeated' ? 0.6 : m === 'gloat' ? 0.8 : 0.25 });
+      const hb = sc.bossHitBox(x, y);
+      ctx.strokeStyle = 'rgba(255,90,103,.6)'; ctx.setLineDash([4, 4]);
+      ctx.strokeRect(hb.x, hb.y, hb.w, hb.h); ctx.setLineDash([]);
+      ctx.fillStyle = '#fff'; ctx.fillText(m, x, 420);
+    });
+    sc.drawCoal(ctx, 300, 470, 9, 0.5);
+    sc.drawCoal(ctx, 340, 470, 9, 1.8);
+    sc.drawBossBar(ctx, 420, 462, 300, 6, 10, 1.5);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+    ctx.fillText('coal', 260, 500); ctx.fillText('health bar (6 / 10); dashed box = hit box', 420, 500);
+  }
+</script>
+</body>
+</html>

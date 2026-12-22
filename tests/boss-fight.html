@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Boss fight checks</title></head>
+<body>
+<pre id="out">RUNNING</pre>
+<canvas id="game" width="960" height="540"></canvas>
+<script>
+  window.__errors = [];
+  window.addEventListener('error', (e) => {
+    window.__errors.push((e.filename || '').split('/').pop() + ':' + e.lineno + ' ' + e.message);
+  });
+  // A manual frame clock, set up before game.js loads. Headless Edge fires few animation
+  // frames, and game.js caps each frame at 0.05 s, so real waiting gives too little game time.
+  // advance(seconds) runs exact 60 fps frames instead, so the test is fast and repeatable.
+  (function () {
+    let queue = [], now = 1000;
+    window.requestAnimationFrame = (cb) => { queue.push(cb); return queue.length; };
+    window.cancelAnimationFrame = () => {};
+    window.__advance = (seconds) => {
+      const frames = Math.round(seconds * 60);
+      for (let i = 0; i < frames; i++) {
+        now += 1000 / 60;
+        const run = queue; queue = [];
+        run.forEach((cb) => cb(now));
+      }
+    };
+  })();
+</script>
+<script src="../particles.js"></script>
+<script src="../audio.js"></script>
+<script src="../scene.js"></script>
+<script src="../game.js"></script>
+<script>
+// Plays real game time, so it checks behaviour, not only that functions exist.
+// Test 1 (#31, stun-lock): keep hitting the Grumbler with homing gifts for 12 s.
+//   He must still throw coal, at least 3 times, and must still be alive.
+// Test 2 (#32, losing to the boss): loseToBoss() must end the round with lostToBoss === true
+//   and the boss health, and only after the 2.5 s ending (not at once).
+(function () {
+  const lines = [];
+  const ok = (cond, msg) => lines.push((cond ? 'PASS ' : 'FAIL ') + msg);
+  const game = window.SleighGame;
+  // Game time, not real time: runs ms worth of 60 fps frames at once.
+  const sleep = async (ms) => { window.__advance(ms / 1000); };
+  const pressSpace = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', code: 'Space' }));
+  const releaseSpace = () => window.dispatchEvent(new KeyboardEvent('keyup', { key: ' ', code: 'Space' }));
+  const finish = () => {
+    window.__errors.forEach((e) => lines.push('ERROR ' + e));
+    const fails = lines.filter((l) => !l.startsWith('PASS')).length;
+    lines.push('', fails ? 'RESULT: ' + fails + ' problem(s)' : 'RESULT: all checks passed');
+    document.getElementById('out').textContent = lines.join('\n');
+  };
+
+  async function run() {
+    const need = ['init', 'start', 'startBoss', 'getBoss', 'givePower', 'loseToBoss'];
+    const missing = need.filter((n) => !game || typeof game[n] !== 'function');
+    ok(missing.length === 0, 'SleighGame boss hooks exist' + (missing.length ? ' (missing: ' + missing.join(', ') + ')' : ''));
+    if (missing.length) return;
+
+    let over = null;
+    game.onHud = () => {};
+    game.onGameOver = (r) => { over = r; };
+    game.init(document.getElementById('game'));
+
+    // ---- Test 1: no stun-lock ----
+    game.start();
+    ok(game.startBoss() === true, 'startBoss during play');
+    await sleep(3000); // let the 2.5 s intro finish
+    let b = game.getBoss();
+    ok(b && b.phase === 'fight', 'boss reaches the fight phase after the intro' + (b ? ' (phase ' + b.phase + ')' : ''));
+    const hp0 = b ? b.hp : 0;
+    const thrown0 = b ? (b.coalsThrown || 0) : 0;
+    for (let i = 0; i < 34; i++) { // 12 s of drops, one every 0.35 s
+      if (i % 8 === 0) game.givePower('homing');
+      pressSpace(); await sleep(50); releaseSpace(); await sleep(300);
+    }
+    b = game.getBoss();
+    const thrown = b ? (b.coalsThrown || 0) - thrown0 : 0;
+    ok(typeof (b && b.coalsThrown) === 'number', 'getBoss() reports coalsThrown');
+    ok(thrown >= 3, 'boss keeps throwing while being hit (threw ' + thrown + ' coals in 12 s, need 3 or more)');
+    ok(b && b.hp < hp0, 'presents hurt the boss (hp ' + hp0 + ' to ' + (b ? b.hp : '?') + ')');
+    ok(over === null || over.lostToBoss === true, 'round still on, or lost to the boss, after 12 s');
+
+    // ---- Test 2: losing to the boss ----
+    over = null;
+    game.start();
+    ok(game.loseToBoss() === true, 'loseToBoss during play');
+    await sleep(800);
+    ok(over === null, 'game over waits for the Grumbler ending (none after 0.8 s)');
+    const mid = game.getBoss();
+    ok(mid && mid.mood === 'gloat', 'boss gloats during the ending' + (mid ? ' (mood ' + mid.mood + ')' : ''));
+    await sleep(2700);
+    ok(over !== null, 'game over arrives after the ending (by 3.5 s)');
+    ok(over && over.lostToBoss === true, 'onGameOver says lostToBoss');
+    ok(over && over.bossMaxHp > 0 && over.bossHp >= 1 && over.bossHp <= over.bossMaxHp,
+       'onGameOver gives boss health (' + (over ? over.bossHp + ' of ' + over.bossMaxHp : '?') + ')');
+
+    ok(game.loseToBoss() === false, 'loseToBoss refused when no round is playing');
+
+    // ---- #34: no downward drops during the intro ----
+    game.start();
+    await sleep(500);
+    game.startBoss();
+    await sleep(300);
+    for (let i = 0; i < 4; i++) { pressSpace(); await sleep(50); releaseSpace(); await sleep(350); }
+    ok(game.getBoss() && game.getBoss().phase === 'intro', 'still in the intro after 4 drop tries');
+    const dropped = typeof game.getPresents === 'function' ? game.getPresents().length : null;
+    if (dropped !== null) ok(dropped === 0, 'no presents dropped during the intro (' + dropped + ')');
+
+    // ---- A normal game over (not the boss) says lostToBoss false ----
+    over = null;
+    game.start();
+    for (let i = 0; i < 400 && !over; i++) await sleep(250); // houses pass undelivered, lives run out
+    ok(over !== null, 'a normal round ends when the lives run out');
+    ok(over && over.lostToBoss === false, 'a normal game over says lostToBoss false');
+  }
+
+  run().catch((e) => ok(false, 'test crashed: ' + e.message)).finally(finish);
+})();
+</script>
+</body>
+</html>

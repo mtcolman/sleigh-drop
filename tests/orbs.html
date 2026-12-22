@@ -1,0 +1,30 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Power-up orbs</title>
+<style>body { margin: 0; background: #0b1230; }</style></head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<script src="../scene.js"></script>
+<script>
+  // Draws all 4 power-up orbs on the real sky: big on top, at game size below.
+  const ctx = document.getElementById('c').getContext('2d');
+  const sc = window.XmasScene;
+  const kinds = ['aim', 'multi', 'shield', 'heart', 'double', 'homing'];
+  ctx.font = '800 16px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  if (!sc || typeof sc.drawPowerup !== 'function') {
+    ctx.fillText('XmasScene.drawPowerup is missing', 480, 270);
+  } else {
+    if (sc.drawSky) sc.drawSky(ctx, 960, 540, 1.5);
+    if (sc.drawCloud) sc.drawCloud(ctx, 600, 400, 1.2);
+    kinds.forEach((k, i) => {
+      const x = 90 + i * 156;
+      ctx.save(); ctx.translate(x, 170); ctx.scale(2, 2);
+      sc.drawPowerup(ctx, 0, 0, k, 1.5);
+      ctx.restore();
+      sc.drawPowerup(ctx, x, 400, k, 1.5);   // actual game size, over a cloud for contrast
+      ctx.fillStyle = '#fff'; ctx.fillText(k, x, 470);
+    });
+  }
+</script>
+</body>
+</html>

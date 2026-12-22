@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>Houses and Santa</title>
+<style>body { margin: 0; background: #0b1230; overflow: hidden; }</style></head>
+<body>
+<canvas id="c" width="960" height="540"></canvas>
+<script src="../scene.js"></script>
+<script>
+  // Top: Santa at 1.6x. Bottom: 5 houses.
+  // Normal: not delivered, roof, chimney. Golden: not delivered, chimney.
+  const ctx = document.getElementById('c').getContext('2d');
+  const sc = window.XmasScene;
+  const G = 500;
+  ctx.font = '800 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  if (!sc) {
+    ctx.fillText('XmasScene is missing', 480, 270);
+  } else {
+    sc.drawSky(ctx, 960, 540, 1.5);
+    sc.drawGround(ctx, 960, 540, G, 0);
+    ctx.save(); ctx.translate(380, 100); ctx.scale(1.6, 1.6);
+    sc.drawSleigh(ctx, 0, 0, 1.5, 0);
+    ctx.restore();
+    const states = [
+      { label: 'not delivered', delivered: false },
+      { label: 'roof (1 pt)', delivered: true, deliveredBy: 'roof' },
+      { label: 'chimney (2 pts)', delivered: true, deliveredBy: 'chimney' },
+      { label: 'GOLDEN', delivered: false, golden: true },
+      { label: 'GOLDEN delivered', delivered: true, deliveredBy: 'chimney', golden: true },
+    ];
+    states.forEach((s, i) => {
+      const h = sc.makeHouse(20 + i * 190, G);
+      h.hasChimney = true;
+      h.delivered = s.delivered;
+      if (s.deliveredBy) h.deliveredBy = s.deliveredBy;
+      if (s.golden) h.golden = true;
+      sc.drawHouse(ctx, h, 1.5);
+      ctx.fillStyle = s.golden ? '#ffd166' : '#fff';
+      ctx.fillText(s.label, h.x + h.w / 2, G + 25);
+    });
+  }
+</script>
+</body>
+</html>

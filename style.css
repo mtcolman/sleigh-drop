@@ -1,0 +1,148 @@
+/* style.css - page layout, HUD and screens for Sleigh Drop. Kept out of index.html so the CSP needs no 'unsafe-inline'. */
+:root {
+  --bg: #050816;
+  --gold: #ffd76a;
+  --red: #ff3b4e;
+  --ice: #cfe8ff;
+  --panel: rgba(10, 18, 45, 0.62);
+  --edge: rgba(207, 232, 255, 0.22);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: #fff;
+  font-family: 'Nunito', system-ui, sans-serif; overflow: hidden; touch-action: none; }
+body { display: grid; place-items: center;
+  background: radial-gradient(ellipse at 50% 20%, #142a5c 0%, #070b22 55%, #02030a 100%); }
+
+#stage { position: relative; width: min(100vw, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden;
+  box-shadow: 0 0 0 1px var(--edge), 0 30px 80px rgba(0,0,0,.7), 0 0 120px rgba(90,140,255,.18); }
+canvas#game { display: block; width: 100%; height: 100%; }
+
+/* HUD */
+#hud { position: absolute; inset: 0 0 auto 0; display: flex; justify-content: space-between;
+  align-items: flex-start; padding: 14px 18px; pointer-events: none; }
+.pill { background: var(--panel); border: 1px solid var(--edge); border-radius: 999px;
+  padding: 6px 16px; font-weight: 800; letter-spacing: .5px; backdrop-filter: blur(6px);
+  font-size: clamp(12px, 1.8vw, 18px); display: flex; gap: 14px; align-items: center; }
+.pill b { color: var(--gold); font-size: 1.2em; }
+#lives { letter-spacing: 2px; }
+/* Combo badge, apart from the score. The pop is a short animation that grows to the right,
+   so it never covers the score number. (It was a scale that stayed on and grew from the centre.) */
+#combo { color: #ffb3c0; font-size: .85em; padding: 1px 9px; border-radius: 999px;
+  background: rgba(255, 143, 171, .16); border: 1px solid rgba(255, 143, 171, .4);
+  transform-origin: left center; white-space: nowrap; }
+#combo:empty { display: none; }
+#combo.pop { animation: comboPop .35s ease-out; }
+@keyframes comboPop { 40% { transform: scale(1.25); } }
+
+/* Overlay screens */
+.screen { position: absolute; inset: 0; display: grid; place-items: center; text-align: center;
+  background: radial-gradient(ellipse at center, rgba(5,10,30,.35), rgba(2,4,14,.82));
+  transition: opacity .4s; }
+.screen.hidden { opacity: 0; pointer-events: none; }
+.screen.instant { transition: none; }
+.card { padding: clamp(16px, 3vw, 34px) clamp(20px, 5vw, 56px); border-radius: 24px;
+  background: var(--panel); border: 1px solid var(--edge); backdrop-filter: blur(10px);
+  box-shadow: 0 20px 60px rgba(0,0,0,.5); max-width: 90%; }
+/* line-height and padding leave room for the "g" tail: gradient text is clipped to this box. */
+h1 { font-family: 'Mountains of Christmas', cursive; margin: 0; padding: 0 .1em .12em;
+  font-size: clamp(40px, 8vw, 92px); line-height: 1.2;
+  background: linear-gradient(180deg, #fff6d8 0%, var(--gold) 45%, #e08a1e 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0 18px rgba(255,200,80,.55)); animation: float 3s ease-in-out infinite; }
+h2 { font-family: 'Mountains of Christmas', cursive; margin: 0 0 6px; color: var(--gold);
+  font-size: clamp(30px, 5vw, 60px); text-shadow: 0 0 20px rgba(255,200,80,.5); }
+.sub { color: var(--ice); opacity: .85; margin: 10px 0 18px; font-size: clamp(12px, 1.7vw, 17px); }
+/* Title rules: one text colour, numbers in bold white, colour only in the icons. */
+.rules { list-style: none; padding: 0; margin: 12px auto 18px; display: flex; gap: 10px;
+  justify-content: center; flex-wrap: wrap; color: var(--ice); font-size: clamp(12px, 1.7vw, 16px); }
+.rules li { display: flex; align-items: center; gap: 8px; padding: 6px 14px;
+  background: rgba(255,255,255,.06); border: 1px solid var(--edge); border-radius: 999px; }
+.rules b { color: #fff; }
+.rules .ri { font-size: 1.15em; }
+.keys { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap;
+  font-size: clamp(11px, 1.5vw, 15px); color: var(--ice); margin-bottom: 20px; }
+kbd { background: rgba(255,255,255,.12); border: 1px solid var(--edge); border-bottom-width: 3px;
+  border-radius: 6px; padding: 1px 8px; font-family: inherit; font-weight: 800; color: #fff; }
+button { font: inherit; font-weight: 800; font-size: clamp(15px, 2.2vw, 22px); color: #fff;
+  border: 0; border-radius: 999px; padding: 12px 38px; cursor: pointer;
+  background: linear-gradient(180deg, #ff5d6c, #c3132b);
+  box-shadow: 0 6px 0 #7c0b1b, 0 10px 30px rgba(255,60,80,.45); transition: transform .1s; }
+button:hover { transform: translateY(-2px); }
+button:active { transform: translateY(3px); box-shadow: 0 2px 0 #7c0b1b; }
+button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; transform: none; }
+.big { font-size: clamp(36px, 6vw, 70px); font-weight: 800; color: #fff; margin: 4px 0; }
+.newbest { color: var(--gold); font-weight: 800; animation: blink 0.8s steps(2) infinite; }
+
+/* Game-over results: score and presents as two separate tiles, best score on its own line. */
+.results { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin: 14px 0 12px; }
+.stat { min-width: 170px; padding: 10px 18px; border-radius: 16px;
+  background: rgba(255,255,255,.06); border: 1px solid var(--edge); }
+.stat-label { color: var(--ice); font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+  font-size: clamp(11px, 1.3vw, 13px); opacity: .85; }
+.stat .big { font-size: clamp(30px, 5vw, 54px); }
+.stat .unit { font-size: .4em; color: var(--ice); font-weight: 800; }
+.best-line { color: var(--ice); margin: 8px 0 20px; font-size: clamp(13px, 1.7vw, 17px); }
+.best-line b { color: var(--gold); }
+
+/* Active power-ups, below the HUD on the left. The colour comes from --c, set per row in main.js. */
+#powers { position: absolute; left: 18px; top: 62px; display: flex; flex-direction: column;
+  gap: 6px; pointer-events: none; }
+.power { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 6px;
+  background: var(--panel); border: 1px solid var(--edge); border-radius: 999px;
+  backdrop-filter: blur(6px); font-weight: 800; font-size: clamp(11px, 1.4vw, 14px);
+  animation: powerIn .3s ease-out; }
+.power .ico { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 14px; box-shadow: 0 0 12px var(--c); background: radial-gradient(circle, #fff3, var(--c)); }
+.power .ico { color: #fff; font-weight: 800; font-size: 11px; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.power .bar { width: 70px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+.power .bar i { display: block; height: 100%; background: var(--c); transition: width .25s linear; }
+.power.ending { animation: blink .4s steps(2) infinite; }
+@keyframes powerIn { from { transform: translateX(-20px); opacity: 0; } }
+
+/* Snowstorm banner, top centre under the lives. 'warn' blinks; 'on' shows a timer bar. */
+.storm { position: absolute; left: 50%; top: 64px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px; padding: 6px 16px; border-radius: 999px;
+  background: rgba(20, 40, 90, .7); border: 1px solid #a9d6ff; backdrop-filter: blur(6px);
+  box-shadow: 0 0 24px rgba(150, 210, 255, .45); pointer-events: none;
+  font-weight: 800; font-size: clamp(12px, 1.7vw, 17px); letter-spacing: .5px; }
+.storm[hidden] { display: none; }
+.storm-title { color: #fff; }
+.storm-wind { color: var(--ice); }
+#stormArrow { display: inline-block; font-size: 1.3em; color: #fff; }
+.storm .bar { width: 80px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.15); overflow: hidden; }
+.storm .bar i { display: block; height: 100%; width: 100%; background: #a9d6ff; transition: width .25s linear; }
+.storm.warn { animation: blink .45s steps(2) infinite; }
+.storm.warn .bar { display: none; }
+.storm.on #stormArrow { animation: gust .6s ease-in-out infinite; }
+@keyframes gust { 50% { transform: translateX(var(--gust, -5px)); } }
+
+/* Boss banner: big centred text for the intro ('intro') and the win ('won'). */
+.boss-banner { position: absolute; left: 50%; top: 38%; transform: translate(-50%, -50%);
+  text-align: center; pointer-events: none; width: 90%; animation: bossIn .5s ease-out; }
+.boss-banner[hidden] { display: none; }
+.boss-title { font-family: 'Mountains of Christmas', cursive; font-weight: 700; line-height: 1.2;
+  font-size: clamp(28px, 5.5vw, 62px); color: #b6f36a;
+  text-shadow: 0 0 22px rgba(120, 220, 60, .65), 0 3px 0 #1f4a12, 0 6px 18px rgba(0,0,0,.6); }
+.boss-sub { margin-top: 4px; color: #fff; font-weight: 800; font-size: clamp(13px, 1.9vw, 20px);
+  text-shadow: 0 2px 8px rgba(0,0,0,.8); }
+.boss-banner.won .boss-title { color: var(--gold); text-shadow: 0 0 22px rgba(255,200,80,.7), 0 3px 0 #7a4b00, 0 6px 18px rgba(0,0,0,.6); }
+@keyframes bossIn { from { transform: translate(-50%, -50%) scale(.6); opacity: 0; } }
+
+/* Game over after losing to the boss: a green title, how much health he had left, and a tip. */
+#over.lost-boss h2 { color: #b6f36a; text-shadow: 0 0 20px rgba(120, 220, 60, .55); }
+.boss-loss { margin: 4px auto 6px; max-width: 420px; }
+.boss-loss[hidden] { display: none; }
+.boss-loss-line { color: var(--ice); font-size: clamp(13px, 1.7vw, 17px); }
+.boss-loss-line b { color: #b6f36a; }
+.boss-loss-bar { height: 10px; margin: 8px auto; width: 70%; border-radius: 5px; overflow: hidden;
+  background: rgba(255,255,255,.12); border: 1px solid rgba(182, 243, 106, .4); }
+.boss-loss-bar i { display: block; height: 100%; background: linear-gradient(90deg, #5fbf2a, #b6f36a); }
+.boss-loss-tip { color: #fff; font-weight: 800; font-size: clamp(12px, 1.6vw, 15px); }
+
+#mute { position: absolute; right: 18px; bottom: 14px; pointer-events: auto; padding: 6px 12px;
+  font-size: 16px; background: var(--panel); border: 1px solid var(--edge); box-shadow: none; }
+#wait { color: #ffb3c0; font-size: 14px; margin-top: 12px; }
+
+@keyframes float { 50% { transform: translateY(-8px); } }
+@keyframes blink { 50% { opacity: .35; } }
