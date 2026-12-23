@@ -15,9 +15,11 @@ body { display: grid; place-items: center;
 
 /* 100dvh is the height you can see on a phone, without the browser bars. 100vh is the fallback. */
 body { height: 100vh; height: 100dvh; }
-#stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); width: min(100vw, calc(100dvh * 16 / 9));
-  aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden;
-  box-shadow: 0 0 0 1px var(--edge), 0 30px 80px rgba(0,0,0,.7), 0 0 120px rgba(90,140,255,.18); }
+/* --ar is the stage shape (width / height). main.js sets it to match the window, from 16:9
+   up to 2.4:1, so the game fills the screen. */
+#stage { --ar: 1.7778; position: relative;
+  width: min(100vw, calc(100vh * var(--ar))); width: min(100vw, calc(100dvh * var(--ar)));
+  aspect-ratio: var(--ar); overflow: hidden; }
 canvas#game { display: block; width: 100%; height: 100%; }
 
 /* HUD */
@@ -151,8 +153,6 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
 @media (hover: none) and (pointer: coarse) {
   .for-keys { display: none; }
   .for-touch { display: inline; }
-  /* A phone shows the game edge to edge, so no rounded corners or shadow. */
-  #stage { border-radius: 0; box-shadow: none; }
 }
 
 /* "Turn your phone sideways" message: touch screens held upright only. */

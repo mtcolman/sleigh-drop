@@ -174,6 +174,16 @@
 
   Game.init(canvas);
 
+  // Fill the screen: match the stage shape to the window (16:9 up to 2.4:1), and tell the
+  // game its new width. style.css reads --ar for the stage size.
+  function fitScreen() {
+    const ar = Math.max(16 / 9, Math.min(2.4, window.innerWidth / Math.max(1, window.innerHeight)));
+    $('stage').style.setProperty('--ar', ar.toFixed(4));
+    if (typeof Game.setAspect === 'function') Game.setAspect(ar);
+  }
+  fitScreen();
+  window.addEventListener('resize', fitScreen);
+
   // Test hooks, used by tests/run-smoke.ps1. Only these exact hashes do anything:
   //   #play          start a round at once
   //   #play-<kind>   start a round with that power-up on (SleighGame.givePower)

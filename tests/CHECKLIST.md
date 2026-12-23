@@ -50,3 +50,4 @@ Last full check: 93 of 93 checks passed (`tests/run-smoke.ps1`, exit 0). It runs
 | 39 | Phone sideways: whole game fits the visible screen (100dvh, so browser bars do not hide the top or bottom) | coordinator | style.css | Done in code. Needs a check on a real phone |
 | 40 | Touch screens show only tap and drag tips (no Space or M) | coordinator | index.html, style.css | Done (shot-phone-landscape.png) |
 | 41 | Birds easier to see: 1.4x bigger, bright red with a white outline (hit box unchanged) | helper | scene.js | Done (shot-birds.png) |
+| 42 | Game fills wide screens (laptop and phone landscape) with no side strips: the game width grows from 16:9 up to 2.4:1; the height and hit boxes are unchanged | coordinator | game.js, main.js, style.css | Done (shot-laptop-wide.png, shot-laptop-play.png, shot-phone-landscape-play.png). Needs a check on a real phone |
