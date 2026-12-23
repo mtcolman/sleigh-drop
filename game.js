@@ -5,7 +5,10 @@
 (function () {
   'use strict';
 
-  const W = 960, H = 540, GROUND_Y = 470;
+  // H is fixed. W grows on wide screens (see setAspect), so the game fills the screen
+  // with no side strips. W is never under 960, so the game is never narrower than before.
+  const H = 540, GROUND_Y = 470, W_MIN = 960, ASPECT_MIN = 16 / 9, ASPECT_MAX = 2.4;
+  let W = W_MIN;
   const SLEIGH_X = 210, MIN_Y = 60, MAX_Y = 260;
   const BOSS_MIN_Y = 40, BOSS_MAX_Y = 340; // wider flight band while a boss is out
   // Easier than before (the user found 3 lives too hard): 5 lives, slower speed-up.
@@ -85,7 +88,8 @@
   let bandMin = MIN_Y, bandMax = MAX_Y; // the sleigh's current flight band (eases between the two)
   let bossEnding = null; // { t, hp, maxHp } while the 'Grumbler wins' ending plays
   const keys = {};
-  const api = { onHud: null, onGameOver: null, init, start,
+  const api = { onHud: null, onGameOver: null, init, start, setAspect: (ar) => setAspect(ar),
+                getWidth: () => W,
                 givePower: (kind) => givePower(kind), spawnOrb: (kind, x) => spawnOrb(kind, x),
                 startStorm: (dir) => startStorm(dir), makeGolden: () => makeGolden(),
                 startBoss: () => startBoss(), getBoss: () => bossState(),
@@ -953,11 +957,12 @@
       drawLabel('!', hx, hy - 34, '#ff5a4a', 30);
     }
     if ((boss.phase === 'fight' || boss.phase === 'intro') && !bossEnding) {
-      drawLabel('THE GRUMBLER', 480, 76, '#c8f5a0', 14);
-      if (sc && sc.drawBossBar) sc.drawBossBar(ctx, 330, 92, 300, boss.hp, boss.maxHp, t);
+      const barX = W / 2 - 150; // centred on any screen width
+      drawLabel('THE GRUMBLER', W / 2, 76, '#c8f5a0', 14);
+      if (sc && sc.drawBossBar) sc.drawBossBar(ctx, barX, 92, 300, boss.hp, boss.maxHp, t);
       else {
-        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(330, 92, 300, 10);
-        ctx.fillStyle = '#7cd651'; ctx.fillRect(330, 92, 300 * boss.hp / boss.maxHp, 10);
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(barX, 92, 300, 10);
+        ctx.fillStyle = '#7cd651'; ctx.fillRect(barX, 92, 300 * boss.hp / boss.maxHp, 10);
       }
     }
   }
@@ -1419,6 +1424,26 @@
     update(dt);
     draw();
     requestAnimationFrame(frame);
+  }
+
+  // Sets the game width from the screen shape (width / height). Called by main.js on load and
+  // on resize. Only the width changes: the height, flight band and hit boxes stay the same.
+  function setAspect(ar) {
+    const n = Number(ar);
+    if (!Number.isFinite(n) || !canvas) return;
+    const w = Math.round(H * Math.max(ASPECT_MIN, Math.min(ASPECT_MAX, n)));
+    if (w === W) return;
+    W = w;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    // New snow for the new width, with the same density and the current wind.
+    const fx = FX();
+    if (fx.Snow && snowBack && snowFront) {
+      snowBack = new fx.Snow(W, H, { count: Math.round(90 * W / W_MIN), wind: snowBack.wind });
+      snowFront = new fx.Snow(W, H, { count: Math.round(40 * W / W_MIN), wind: snowFront.wind });
+    }
+    if (groundLife) groundLife.width = W;
+    if (state !== 'play') resetWorld(); // fill the new width with houses and clouds
   }
 
   function init(c) {

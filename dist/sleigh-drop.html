@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Jx/QEAr6G/MqpWix93v3AQvpDawa0sNgltRRfnm7rRg=' 'sha256-h+WZvzlgRlGBZ/EY9u58GLyYZqB9X+f8E1Vifk0otqc=' 'sha256-dehxXKb+Ljq9EOZblgXUjcC+QuwxgDk9ZQltlCVwOSk=' 'sha256-UfpDpcjW0a7qevKCDh4TeaKtKbosQypyiE/DAgaXw9c=' 'sha256-898MOmb9krtOBWhLOkyt86CyTvZlvOMf3PfXVy4pRIk='; style-src 'sha256-H84Uac/OqbTOR5dSCspdO6ERX1hspsGKy3GTbFtlr7U='; font-src data:; img-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Jx/QEAr6G/MqpWix93v3AQvpDawa0sNgltRRfnm7rRg=' 'sha256-h+WZvzlgRlGBZ/EY9u58GLyYZqB9X+f8E1Vifk0otqc=' 'sha256-dehxXKb+Ljq9EOZblgXUjcC+QuwxgDk9ZQltlCVwOSk=' 'sha256-ScdG9SYGoeIDkhwHf65Qtb/wZ49itGnV2ati7w1jiSU=' 'sha256-Z8tD3KV2NAhBjj3iZd3KWfxgTZ8D0cMSNbB359/Ty5s='; style-src 'sha256-s+QpUvZukdQgbc3vj8TYRpJwsTCEZeSL/tyTzVySjjQ='; font-src data:; img-src data:; connect-src 'none'; media-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Sleigh Drop</title>
 <!-- Sleigh Drop: one self-contained file. Built by build/build-single.ps1 from the source files; edit those, not this file. -->
@@ -27,9 +27,11 @@ body { display: grid; place-items: center;
 
 /* 100dvh is the height you can see on a phone, without the browser bars. 100vh is the fallback. */
 body { height: 100vh; height: 100dvh; }
-#stage { position: relative; width: min(100vw, calc(100vh * 16 / 9)); width: min(100vw, calc(100dvh * 16 / 9));
-  aspect-ratio: 16 / 9; border-radius: 18px; overflow: hidden;
-  box-shadow: 0 0 0 1px var(--edge), 0 30px 80px rgba(0,0,0,.7), 0 0 120px rgba(90,140,255,.18); }
+/* --ar is the stage shape (width / height). main.js sets it to match the window, from 16:9
+   up to 2.4:1, so the game fills the screen. */
+#stage { --ar: 1.7778; position: relative;
+  width: min(100vw, calc(100vh * var(--ar))); width: min(100vw, calc(100dvh * var(--ar)));
+  aspect-ratio: var(--ar); overflow: hidden; }
 canvas#game { display: block; width: 100%; height: 100%; }
 
 /* HUD */
@@ -163,8 +165,6 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
 @media (hover: none) and (pointer: coarse) {
   .for-keys { display: none; }
   .for-touch { display: inline; }
-  /* A phone shows the game edge to edge, so no rounded corners or shadow. */
-  #stage { border-radius: 0; box-shadow: none; }
 }
 
 /* "Turn your phone sideways" message: touch screens held upright only. */
@@ -3126,7 +3126,10 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
 (function () {
   'use strict';
 
-  const W = 960, H = 540, GROUND_Y = 470;
+  // H is fixed. W grows on wide screens (see setAspect), so the game fills the screen
+  // with no side strips. W is never under 960, so the game is never narrower than before.
+  const H = 540, GROUND_Y = 470, W_MIN = 960, ASPECT_MIN = 16 / 9, ASPECT_MAX = 2.4;
+  let W = W_MIN;
   const SLEIGH_X = 210, MIN_Y = 60, MAX_Y = 260;
   const BOSS_MIN_Y = 40, BOSS_MAX_Y = 340; // wider flight band while a boss is out
   // Easier than before (the user found 3 lives too hard): 5 lives, slower speed-up.
@@ -3206,7 +3209,8 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
   let bandMin = MIN_Y, bandMax = MAX_Y; // the sleigh's current flight band (eases between the two)
   let bossEnding = null; // { t, hp, maxHp } while the 'Grumbler wins' ending plays
   const keys = {};
-  const api = { onHud: null, onGameOver: null, init, start,
+  const api = { onHud: null, onGameOver: null, init, start, setAspect: (ar) => setAspect(ar),
+                getWidth: () => W,
                 givePower: (kind) => givePower(kind), spawnOrb: (kind, x) => spawnOrb(kind, x),
                 startStorm: (dir) => startStorm(dir), makeGolden: () => makeGolden(),
                 startBoss: () => startBoss(), getBoss: () => bossState(),
@@ -4074,11 +4078,12 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
       drawLabel('!', hx, hy - 34, '#ff5a4a', 30);
     }
     if ((boss.phase === 'fight' || boss.phase === 'intro') && !bossEnding) {
-      drawLabel('THE GRUMBLER', 480, 76, '#c8f5a0', 14);
-      if (sc && sc.drawBossBar) sc.drawBossBar(ctx, 330, 92, 300, boss.hp, boss.maxHp, t);
+      const barX = W / 2 - 150; // centred on any screen width
+      drawLabel('THE GRUMBLER', W / 2, 76, '#c8f5a0', 14);
+      if (sc && sc.drawBossBar) sc.drawBossBar(ctx, barX, 92, 300, boss.hp, boss.maxHp, t);
       else {
-        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(330, 92, 300, 10);
-        ctx.fillStyle = '#7cd651'; ctx.fillRect(330, 92, 300 * boss.hp / boss.maxHp, 10);
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(barX, 92, 300, 10);
+        ctx.fillStyle = '#7cd651'; ctx.fillRect(barX, 92, 300 * boss.hp / boss.maxHp, 10);
       }
     }
   }
@@ -4542,6 +4547,26 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
     requestAnimationFrame(frame);
   }
 
+  // Sets the game width from the screen shape (width / height). Called by main.js on load and
+  // on resize. Only the width changes: the height, flight band and hit boxes stay the same.
+  function setAspect(ar) {
+    const n = Number(ar);
+    if (!Number.isFinite(n) || !canvas) return;
+    const w = Math.round(H * Math.max(ASPECT_MIN, Math.min(ASPECT_MAX, n)));
+    if (w === W) return;
+    W = w;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    // New snow for the new width, with the same density and the current wind.
+    const fx = FX();
+    if (fx.Snow && snowBack && snowFront) {
+      snowBack = new fx.Snow(W, H, { count: Math.round(90 * W / W_MIN), wind: snowBack.wind });
+      snowFront = new fx.Snow(W, H, { count: Math.round(40 * W / W_MIN), wind: snowFront.wind });
+    }
+    if (groundLife) groundLife.width = W;
+    if (state !== 'play') resetWorld(); // fill the new width with houses and clouds
+  }
+
   function init(c) {
     canvas = c;
     dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -4754,6 +4779,16 @@ button:disabled { filter: grayscale(1) brightness(.6); cursor: not-allowed; tran
   });
 
   Game.init(canvas);
+
+  // Fill the screen: match the stage shape to the window (16:9 up to 2.4:1), and tell the
+  // game its new width. style.css reads --ar for the stage size.
+  function fitScreen() {
+    const ar = Math.max(16 / 9, Math.min(2.4, window.innerWidth / Math.max(1, window.innerHeight)));
+    $('stage').style.setProperty('--ar', ar.toFixed(4));
+    if (typeof Game.setAspect === 'function') Game.setAspect(ar);
+  }
+  fitScreen();
+  window.addEventListener('resize', fitScreen);
 
   // Test hooks, used by tests/run-smoke.ps1. Only these exact hashes do anything:
   //   #play          start a round at once
